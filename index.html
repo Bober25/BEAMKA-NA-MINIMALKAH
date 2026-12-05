@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>RETRO BEAM // CRASH SIMULATOR</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+  }
+  body {
+    background: #090414;
+    color: #fff;
+    font-family: 'Courier New', Courier, monospace;
+    overflow: hidden;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  #hud {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    padding: 8px 12px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    background: linear-gradient(180deg, rgba(12, 5, 28, 0.92) 0%, rgba(12, 5, 28, 0.4) 85%, transparent 100%);
+    pointer-events: none;
+    z-index: 10;
+  }
+  .hud-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    pointer-events: auto;
+    flex-wrap: wrap;
+  }
+  .panel {
+    background: rgba(18, 9, 41, 0.85);
+    border: 1.5px solid #ff2a85;
+    box-shadow: 0 0 10px rgba(255, 42, 133, 0.35), inset 0 0 8px rgba(0, 243, 255, 0.15);
+    padding: 5px 10px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+  }
+  .stat {
+    display: flex;
+    flex-direction: column;
+  }
+  .stat-label {
+    color: #00f3ff;
+    font-size: 9px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .stat-val {
+    color: #fff;
+    font-weight: bold;
+    font-size: 14px;
+    text-shadow: 0 0 6px #ff2a85;
+  }
+  .btn {
+    background: rgba(24, 12, 54, 0.9);
+    border: 1.5px solid #00f3ff;
+    color: #00f3ff;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: bold;
+    padding: 6px 10px;
+    border-radius: 4px;
+    cursor: pointer;
+    text-transform: uppercase;
+    box-shadow: 0 0 8px rgba(0, 243, 255, 0.3);
+    transition: transform 0.08s, background 0.12s;
+  }
+  .btn:active, .btn.active {
+    background: #00f3ff;
+    color: #090414;
+    transform: scale(0.96);
+  }
+  .btn-pink {
+    border-color: #ff2a85;
+    color: #ff2a85;
+    box-shadow: 0 0 8px rgba(255, 42, 133, 0.35);
+  }
+  .btn-pink:active, .btn-pink.active {
+    background: #ff2a85;
+    color: #fff;
+  }
+  .slider-box {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 135px;
+  }
+  .slider-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: #ffe600;
+  }
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 6px;
+    background: #23114a;
+    border: 1px solid #ff2a85;
+    border-radius: 3px;
+    outline: none;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 2px;
+    background: #00f3ff;
+    border: 1px solid #fff;
+    cursor: pointer;
+    box-shadow: 0 0 8px #00f3ff;
+  }
+  #controls-layer {
+    position: fixed;
+    bottom: 14px;
+    left: 14px;
+    right: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    pointer-events: none;
+    z-index: 10;
+  }
+  .ctrl-cluster {
+    display: flex;
+    gap: 10px;
+    pointer-events: auto;
+  }
+  .touch-btn {
+    width: 68px;
+    height: 68px;
+    background: rgba(18, 9, 41, 0.72);
+    border: 2px solid #00f3ff;
+    border-radius: 10px;
+    color: #00f3ff;
+    font-family: inherit;
+    font-weight: bold;
+    font-size: 11px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    box-shadow: 0 0 12px rgba(0, 243, 255, 0.25), inset 0 0 10px rgba(0, 243, 255, 0.12);
+    backdrop-filter: blur(2px);
+  }
+  .touch-btn span.key-hint {
+    font-size: 9px;
+    opacity: 0.75;
+    color: #fff;
+  }
+  .touch-btn.pressed {
+    background: rgba(0, 243, 255, 0.35);
+    border-color: #fff;
+    color: #fff;
+    transform: scale(0.94);
+    box-shadow: 0 0 18px #00f3ff;
+  }
+  .touch-btn.gas {
+    border-color: #39ff14;
+    color: #39ff14;
+    box-shadow: 0 0 12px rgba(57, 255, 20, 0.28);
+    width: 76px;
+    height: 76px;
+  }
+  .touch-btn.gas.pressed {
+    background: rgba(57, 255, 20, 0.35);
+    border-color: #fff;
+    color: #fff;
+    box-shadow: 0 0 18px #39ff14;
+  }
+  .touch-btn.brake {
+    border-color: #ff2a85;
+    color: #ff2a85;
+    box-shadow: 0 0 12px rgba(255, 42, 133, 0.28);
+  }
+  .touch-btn.brake.pressed {
+    background: rgba(255, 42, 133, 0.35);
+    border-color: #fff;
+    color: #fff;
+    box-shadow: 0 0 18px #ff2a85;
+  }
+  .touch-btn.nitro {
+    border-color: #ffe600;
+    color: #ffe600;
+    box-shadow: 0 0 12px rgba(255, 230, 0, 0.28);
+  }
+  .touch-btn.nitro.pressed {
+    background: rgba(255, 230, 0, 0.38);
+    border-color: #fff;
+    color: #fff;
+    box-shadow: 0 0 18px #ffe600;
+  }
+  @media (max-width: 640px) {
+    .touch-btn { width: 58px; height: 58px; font-size: 10px; }
+    .touch-btn.gas { width: 64px; height: 64px; }
+    .panel { padding: 4px 7px; gap: 7px; }
+    .stat-val { font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="hud">
+  <div class="hud-group">
+    <div class="panel">
+      <div class="stat">
+        <span class="stat-label">СКОРОСТЬ</span>
+        <span class="stat-val" id="speedVal">0 КМ/Ч</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">ПЕРЕГРУЗКА</span>
+        <span class="stat-val" id="gVal">1.0 G</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">СМЯТИЕ</span>
+        <span class="stat-val" id="dmgVal">0%</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="slider-box">
+        <div class="slider-header">
+          <span>ЖЕСТКОСТЬ КУЗОВА</span>
+          <span id="stiffLabel">15% (ФОЛЬГА)</span>
+        </div>
+        <input type="range" id="stiffSlider" min="5" max="100" value="15">
+      </div>
+    </div>
+  </div>
+
+  <div class="hud-group">
+    <button class="btn active" id="mapBtn1" onclick="setMap(0)">1: ТРАМПЛИН</button>
+    <button class="btn" id="mapBtn2" onclick="setMap(1)">2: ПРЕССЫ</button>
+    <button class="btn" id="mapBtn3" onclick="setMap(2)">3: БАРЬЕРЫ</button>
+    <button class="btn" id="slowBtn" onclick="toggleSlowMo()">СЛОУ-МО [T]</button>
+    <button class="btn btn-pink" onclick="resetCar()">РЕМОНТ [R]</button>
+  </div>
+</div>
+
+<canvas id="gameCanvas"></canvas>
+
+<div id="controls-layer">
+  <div class="ctrl-cluster">
+    <div class="touch-btn" id="btnTiltBack" data-key="ArrowLeft">
+      <span>НАКЛОН ↺</span>
+      <span class="key-hint">[A / ←]</span>
+    </div>
+    <div class="touch-btn" id="btnTiltFwd" data-key="ArrowRight">
+      <span>НАКЛОН ↻</span>
+      <span class="key-hint">[D / →]</span>
+    </div>
+  </div>
+
+  <div class="ctrl-cluster">
+    <div class="touch-btn brake" id="btnBrake" data-key="KeyS">
+      <span>ТОРМОЗ</span>
+      <span class="key-hint">[S / ↓]</span>
+    </div>
+    <div class="touch-btn nitro" id="btnNitro" data-key="ShiftLeft">
+      <span>НИТРО</span>
+      <span class="key-hint">[SHIFT]</span>
+    </div>
+    <div class="touch-btn gas" id="btnGas" data-key="KeyW">
+      <span>ГАЗ</span>
+      <span class="key-hint">[W / ↑]</span>
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+let W = canvas.width = window.innerWidth;
+let H = canvas.height = window.innerHeight;
+window.addEventListener('resize', () => {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+});
+
+// Физические константы (нормальная земная гравитация)
+const GRAVITY = 1350;
+const SUBSTEPS = 10;
+const GROUND_Y = 0;
+
+let stiffnessSetting = 15; // 5..100
+let slowMo = false;
+let currentMap = 0;
+let camera = { x: 0, y: -150, shake: 0 };
+let sparks = [];
+let smoke = [];
+let stars = [];
+
+for (let i = 0; i < 90; i++) {
+  stars.push({
+    x: Math.random() * 2000,
+    y: Math.random() * 600,
+    r: Math.random() * 1.8 + 0.4,
+    blink: Math.random() * Math.PI * 2
+  });
+}
+
+// Управление
+const keys = {};
+window.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (e.code === 'KeyR') resetCar();
+  if (e.code === 'KeyT') toggleSlowMo();
+  if (e.code === 'Digit1') setMap(0);
+  if (e.code === 'Digit2') setMap(1);
+  if (e.code === 'Digit3') setMap(2);
+  updateTouchVisuals();
+});
+window.addEventListener('keyup', e => {
+  keys[e.code] = false;
+  updateTouchVisuals();
+});
+
+const touchButtons = document.querySelectorAll('.touch-btn');
+touchButtons.forEach(btn => {
+  const code = btn.dataset.key;
+  const press = (e) => {
+    e.preventDefault();
+    keys[code] = true;
+    btn.classList.add('pressed');
+  };
+  const release = (e) => {
+    e.preventDefault();
+    keys[code] = false;
+    btn.classList.remove('pressed');
+  };
+  btn.addEventListener('touchstart', press, { passive: false });
+  btn.addEventListener('touchend', release, { passive: false });
+  btn.addEventListener('touchcancel', release, { passive: false });
+  btn.addEventListener('mousedown', press);
+  btn.addEventListener('mouseup', release);
+  btn.addEventListener('mouseleave', release);
+});
+
+function updateTouchVisuals() {
+  document.getElementById('btnGas').classList.toggle('pressed', !!(keys['KeyW'] || keys['ArrowUp']));
+  document.getElementById('btnBrake').classList.toggle('pressed', !!(keys['KeyS'] || keys['ArrowDown']));
+  document.getElementById('btnTiltBack').classList.toggle('pressed', !!(keys['KeyA'] || keys['ArrowLeft']));
+  document.getElementById('btnTiltFwd').classList.toggle('pressed', !!(keys['KeyD'] || keys['ArrowRight']));
+  document.getElementById('btnNitro').classList.toggle('pressed', !!(keys['ShiftLeft'] || keys['ShiftRight'] || keys['Space']));
+}
+
+// Ползунок жесткости
+const stiffSlider = document.getElementById('stiffSlider');
+const stiffLabel = document.getElementById('stiffLabel');
+stiffSlider.addEventListener('input', () => {
+  stiffnessSetting = parseInt(stiffSlider.value, 10);
+  let tag = 'ФОЛЬГА';
+  if (stiffnessSetting > 75) tag = 'БРОНЯ';
+  else if (stiffnessSetting > 45) tag = 'ЗАВОД';
+  else if (stiffnessSetting > 22) tag = 'МЯГКИЙ';
+  stiffLabel.textContent = `${stiffnessSetting}% (${tag})`;
+});
+
+function toggleSlowMo() {
+  slowMo = !slowMo;
+  document.getElementById('slowBtn').classList.toggle('active', slowMo);
+}
+
+// Мягкотельная модель машины (вид сбоку)
+let nodes = [];
+let beams = [];
+let wheels = [];
+let prevVelX = 0;
+let prevVelY = 0;
+let currentG = 1.0;
+
+function createCar(startX = 180, startY = -110) {
+  nodes = [];
+  beams = [];
+  wheels = [];
+  sparks = [];
+  smoke = [];
+
+  // Узлы кузова (седан 80-х в профиль)
+  // 0: задний бампер низ
+  // 1: задняя арка / пол
+  // 2: центр пола
+  // 3: передняя арка / пол
+  // 4: передний бампер низ
+  // 5: передний капот край
+  // 6: основание лобового стекла
+  // 7: крыша перед
+  // 8: крыша зад
+  // 9: багажник край
+  const pts = [
+    [-112, 24],  // 0
+    [-68,  26],  // 1 (заднее колесо)
+    [0,    26],  // 2
+    [68,   26],  // 3 (переднее колесо)
+    [116,  24],  // 4
+    [114, -4],   // 5
+    [54,  -10],  // 6
+    [24,  -42],  // 7
+    [-46, -42],  // 8
+    [-108, -8]   // 9
+  ];
+
+  pts.forEach((p, idx) => {
+    nodes.push({
+      x: startX + p[0],
+      y: startY + p[1],
+      oldX: startX + p[0],
+      oldY: startY + p[1],
+      mass: (idx === 1 || idx === 3) ? 1.6 : 1.0,
+      radius: 6
+    });
+  });
+
+  function addBeam(i, j, isGlass = false, isSuspension = false) {
+    const dx = nodes[j].x - nodes[i].x;
+    const dy = nodes[j].y - nodes[i].y;
+    const len = Math.hypot(dx, dy);
+    beams.push({
+      i, j,
+      restLen: len,
+      origLen: len,
+      isGlass,
+      isSuspension,
+      broken: false
+    });
+  }
+
+  // Внешний контур кузова
+  addBeam(0, 1);
+  addBeam(1, 2);
+  addBeam(2, 3);
+  addBeam(3, 4);
+  addBeam(4, 5);
+  addBeam(5, 6);
+  addBeam(6, 7, true); // лобовое стекло
+  addBeam(7, 8);       // крыша
+  addBeam(8, 9, true); // заднее стекло
+  addBeam(9, 0);
+
+  // Внутренние силовые связи и крестовины (чтобы кузов держал форму, но сминался)
+  addBeam(0, 9);
+  addBeam(1, 9);
+  addBeam(1, 8);
+  addBeam(2, 8);
+  addBeam(2, 7);
+  addBeam(2, 6);
+  addBeam(3, 6);
+  addBeam(3, 5);
+  addBeam(4, 5);
+  addBeam(6, 8);
+  addBeam(7, 9);
+  addBeam(1, 7);
+  addBeam(3, 7);
+  addBeam(0, 2);
+  addBeam(2, 4);
+  addBeam(5, 7);
+
+  // Колеса (привязаны к узлам подвески 1 и 3)
+  wheels = [
+    { nodeIdx: 1, x: nodes[1].x, y: nodes[1].y + 16, oldX: nodes[1].x, oldY: nodes[1].y + 16, radius: 22, angle: 0, angVel: 0, grounded: false },
+    { nodeIdx: 3, x: nodes[3].x, y: nodes[3].y + 16, oldX: nodes[3].x, oldY: nodes[3].y + 16, radius: 22, angle: 0, angVel: 0, grounded: false }
+  ];
+
+  prevVelX = 0;
+  prevVelY = 0;
+  currentG = 1.0;
+}
+
+// Полигоны и препятствия
+let obstacles = [];
+let ramps = [];
+let crushers = [];
+
+function setMap(idx) {
+  currentMap = idx;
+  document.getElementById('mapBtn1').classList.toggle('active', idx === 0);
+  document.getElementById('mapBtn2').classList.toggle('active', idx === 1);
+  document.getElementById('mapBtn3').classList.toggle('active', idx === 2);
+
+  obstacles = [];
+  ramps = [];
+  crushers = [];
+
+  if (idx === 0) {
+    // 1: Разгонная прямая, трамплин и массивная бетонная стена
+    ramps.push({ x1: 1150, y1: 0, x2: 1580, y2: -135 });
+    obstacles.push({ x: 2150, y: -380, w: 140, h: 380, color: '#ff2a85', label: 'КРАШ-СТЕНА' });
+    obstacles.push({ x: -220, y: -260, w: 80, h: 260, color: '#00f3ff', label: 'ОТБОЙНИК' });
+  } else if (idx === 1) {
+    // 2: Коридор гидравлических прессов
+    obstacles.push({ x: -220, y: -260, w: 80, h: 260, color: '#00f3ff', label: 'ОТБОЙНИК' });
+    crushers.push({ x: 750, baseY: -340, w: 150, h: 170, phase: 0, speed: 3.0, stroke: 155 });
+    crushers.push({ x: 1180, baseY: -340, w: 150, h: 170, phase: Math.PI, speed: 3.4, stroke: 160 });
+    crushers.push({ x: 1620, baseY: -340, w: 160, h: 170, phase: 1.2, speed: 3.8, stroke: 162 });
+    obstacles.push({ x: 2200, y: -360, w: 140, h: 360, color: '#ff2a85', label: 'ТУПИК' });
+  } else if (idx === 2) {
+    // 3: Серия ступенчатых барьеров и трамплинов
+    obstacles.push({ x: -220, y: -260, w: 80, h: 260, color: '#00f3ff', label: 'ОТБОЙНИК' });
+    obstacles.push({ x: 720, y: -55, w: 70, h: 55, color: '#ffe600', label: 'БЛОК 1' });
+    obstacles.push({ x: 1120, y: -95, w: 80, h: 95, color: '#ff9900', label: 'БЛОК 2' });
+    ramps.push({ x1: 1450, y1: 0, x2: 1780, y2: -105 });
+    obstacles.push({ x: 1780, y: -105, w: 110, h: 105, color: '#ff2a85', label: 'ПЛАТФОРМА' });
+    obstacles.push({ x: 2350, y: -420, w: 150, h: 420, color: '#ff2a85', label: 'СТЕНА' });
+  }
+
+  resetCar();
+}
+
+function resetCar() {
+  createCar(180, -110);
+}
+
+// Спавн частиц
+function spawnSparks(x, y, count, power) {
+  for (let i = 0; i < count; i++) {
+    const ang = Math.random() * Math.PI * 2;
+    const spd = (Math.random() * 0.7 + 0.3) * Math.min(power, 650);
+    sparks.push({
+      x, y,
+      vx: Math.cos(ang) * spd,
+      vy: Math.sin(ang) * spd - 80,
+      life: 0.25 + Math.random() * 0.35,
+      maxLife: 0.6,
+      color: Math.random() > 0.4 ? '#ffe600' : '#ff2a85'
+    });
+  }
+}
+
+function spawnSmoke(x, y) {
+  smoke.push({
+    x: x + (Math.random() - 0.5) * 20,
+    y: y + (Math.random() - 0.5) * 10,
+    vx: (Math.random() - 0.5) * 30,
+    vy: -40 - Math.random() * 45,
+    r: 8 + Math.random() * 8,
+    life: 0.8 + Math.random() * 0.6,
+    maxLife: 1.4
+  });
+}
+
+// Получить высоту поверхности в точке X
+function getSurfaceHeight(x) {
+  let minY = GROUND_Y;
+  for (const r of ramps) {
+    if (x >= r.x1 && x <= r.x2) {
+      const t = (x - r.x1) / (r.x2 - r.x1);
+      const ry = r.y1 + t * (r.y2 - r.y1);
+      if (ry < minY) minY = ry;
+    }
+  }
+  return minY;
+}
+
+// Коллизия точки со статическим прямоугольником
+function collidePointBox(pt, radius, box, bounce = 0.15, friction = 0.88) {
+  const left = box.x - radius;
+  const right = box.x + box.w + radius;
+  const top = box.y - radius;
+  const bottom = box.y + box.h + radius;
+
+  if (pt.x > left && pt.x < right && pt.y > top && pt.y < bottom) {
+    const dLeft = pt.x - left;
+    const dRight = right - pt.x;
+    const dTop = pt.y - top;
+    const dBottom = bottom - pt.y;
+    const minD = Math.min(dLeft, dRight, dTop, dBottom);
+
+    const vx = pt.x - pt.oldX;
+    const vy = pt.y - pt.oldY;
+    const impactSpeed = Math.hypot(vx, vy);
+
+    if (minD === dTop) {
+      pt.y = top;
+      pt.oldY = pt.y + vy * bounce;
+      pt.oldX = pt.x - vx * friction;
+    } else if (minD === dBottom) {
+      pt.y = bottom;
+      pt.oldY = pt.y + vy * bounce;
+      pt.oldX = pt.x - vx * friction;
+    } else if (minD === dLeft) {
+      pt.x = left;
+      pt.oldX = pt.x + vx * bounce;
+      pt.oldY = pt.y - vy * friction;
+    } else if (minD === dRight) {
+      pt.x = right;
+      pt.oldX = pt.x + vx * bounce;
+      pt.oldY = pt.y - vy * friction;
+    }
+
+    if (impactSpeed > 2.2) {
+      spawnSparks(pt.x, pt.y, Math.min(8, Math.floor(impactSpeed * 1.4)), impactSpeed * 55);
+      camera.shake = Math.min(18, camera.shake + impactSpeed * 0.9);
+    }
+    return true;
+  }
+  return false;
+}
+
+let simTime = 0;
+
+function stepPhysics(dt) {
+  if (slowMo) dt *= 0.25;
+  simTime += dt;
+
+  const gas = !!(keys['KeyW'] || keys['ArrowUp']);
+  const brake = !!(keys['KeyS'] || keys['ArrowDown']);
+  const tiltBack = !!(keys['KeyA'] || keys['ArrowLeft']);
+  const tiltFwd = !!(keys['KeyD'] || keys['ArrowRight']);
+  const nitro = !!(keys['ShiftLeft'] || keys['ShiftRight'] || keys['Space']);
+
+  // Обновляем прессы
+  for (const c of crushers) {
+    const offset = (Math.sin(simTime * c.speed + c.phase) * 0.5 + 0.5) * c.stroke;
+    c.y = c.baseY + offset;
+  }
+
+  // Центр масс до шага для расчета G-перегрузки
+  let cx = 0, cy = 0;
+  for (const n of nodes) { cx += n.x; cy += n.y; }
+  cx /= nodes.length;
+  cy /= nodes.length;
+
+  const subDt = dt / SUBSTEPS;
+
+  // Параметры пластической деформации из ползунка жесткости
+  // При 5-15% (фольга) предел упругости почти нулевой, металл сразу гнется
+  const normStiff = stiffnessSetting / 100; // 0.05 .. 1.0
+  const yieldThreshold = 0.008 + Math.pow(normStiff, 1.8) * 0.14; // порог начала необратимого смятия
+  const plasticRate = 0.88 - normStiff * 0.65; // насколько сильно сохраняется вмятина
+  const beamStiffness = 0.35 + normStiff * 0.55; // жесткость самой пружины
+
+  for (let s = 0; s < SUBSTEPS; s++) {
+    // 1. Интеграция Верле для узлов кузова
+    for (const n of nodes) {
+      const vx = (n.x - n.oldX) * 0.9985;
+      const vy = (n.y - n.oldY) * 0.9985;
+      n.oldX = n.x;
+      n.oldY = n.y;
+      n.x += vx;
+      n.y += vy + GRAVITY * subDt * subDt;
+    }
+
+    // 2. Интеграция Верле для колес
+    for (const w of wheels) {
+      const vx = (w.x - w.oldX) * 0.998;
+      const vy = (w.y - w.oldY) * 0.998;
+      w.oldX = w.x;
+      w.oldY = w.y;
+      w.x += vx;
+      w.y += vy + GRAVITY * subDt * subDt;
+      w.grounded = false;
+    }
+
+    // 3. Привод, разгон и нитро (УСКОРЕННЫЙ РАЗГОН)
+    const driveForce = nitro ? 3400 : 2100; // мощная тяга вперед
+    const reverseForce = 1450;
+    const maxWheelSpeed = nitro ? 1650 : 1120; // в пикселях/сек
+
+    for (const w of wheels) {
+      const hub = nodes[w.nodeIdx];
+      // Подвеска колеса к ступице
+      const targetX = hub.x;
+      const targetY = hub.y + 15;
+      const dx = targetX - w.x;
+      const dy = targetY - w.y;
+      w.x += dx * 0.38;
+      w.y += dy * 0.38;
+      hub.x -= dx * 0.18;
+      hub.y -= dy * 0.18;
+
+      // Проверка контакта колеса с землей/рампой
+      const surfY = getSurfaceHeight(w.x);
+      if (w.y + w.radius > surfY) {
+        const pen = (w.y + w.radius) - surfY;
+        const vy = w.y - w.oldY;
+        w.y = surfY - w.radius;
+        w.oldY = w.y + vy * 0.12;
+        w.grounded = true;
+
+        const curVx = (w.x - w.oldX) / subDt;
+
+        if (gas) {
+          if (curVx < maxWheelSpeed) {
+            const accel = driveForce * subDt * subDt;
+            w.x += accel;
+            hub.x += accel * 0.92; // передаем импульс разгона прямо в шасси для резкого старта
+          }
+        } else if (brake) {
+          if (curVx > 35) {
+            // Мощное торможение
+            w.oldX = w.x - (curVx * 0.92) * subDt;
+          } else if (curVx > -maxWheelSpeed * 0.55) {
+            // Задний ход
+            const rev = reverseForce * subDt * subDt;
+            w.x -= rev;
+            hub.x -= rev * 0.9;
+          }
+        } else {
+          // Свободный выбег с легким сопротивлением качению
+          w.oldX = w.x - (curVx * 0.996) * subDt;
+        }
+
+        w.angVel = (w.x - w.oldX) / w.radius;
+      }
+
+      // Коллизии колес с препятствиями
+      for (const box of obstacles) {
+        if (collidePointBox(w, w.radius, box, 0.15, 0.85)) {
+          w.grounded = true;
+          if (gas) {
+            w.x += driveForce * 0.5 * subDt * subDt;
+          }
+        }
+      }
+      for (const c of crushers) {
+        collidePointBox(w, w.radius, c, 0.1, 0.8);
+      }
+
+      w.angle += w.angVel;
+    }
+
+    // Дополнительный реактивный импульс от Нитро по направлению корпуса
+    if (nitro && (gas || !brake)) {
+      const fDirX = nodes[4].x - nodes[0].x;
+      const fDirY = nodes[4].y - nodes[0].y;
+      const fLen = Math.hypot(fDirX, fDirY) || 1;
+      const nx = fDirX / fLen;
+      const ny = fDirY / fLen;
+      const boost = 1150 * subDt * subDt;
+      for (const n of nodes) {
+        n.x += nx * boost;
+        n.y += ny * boost;
+      }
+      if (Math.random() < 0.45) {
+        spawnSparks(nodes[0].x - nx * 10, nodes[0].y - ny * 10, 2, 220);
+      }
+    }
+
+    // Управление наклоном кузова (вращение вокруг центра масс)
+    if (tiltBack || tiltFwd) {
+      const torque = (tiltFwd ? 1 : -1) * 1650 * subDt * subDt;
+      let midX = 0, midY = 0;
+      for (const n of nodes) { midX += n.x; midY += n.y; }
+      midX /= nodes.length;
+      midY /= nodes.length;
+
+      for (const n of nodes) {
+        const rx = n.x - midX;
+        const ry = n.y - midY;
+        const dist = Math.hypot(rx, ry) || 1;
+        n.x += (-ry / dist) * torque;
+        n.y += (rx / dist) * torque;
+      }
+    }
+
+    // 4. Ограничения балок и пластическая деформация (смятие металла)
+    for (let iter = 0; iter < 3; iter++) {
+      for (const b of beams) {
+        if (b.broken) continue;
+        const n1 = nodes[b.i];
+        const n2 = nodes[b.j];
+        const dx = n2.x - n1.x;
+        const dy = n2.y - n1.y;
+        const dist = Math.hypot(dx, dy) || 0.001;
+        const diff = (dist - b.restLen) / dist;
+        const strain = Math.abs(dist - b.restLen) / b.origLen;
+
+        // Если превышен предел упругости — меняем длину покоя (пластическая деформация)
+        if (strain > yieldThreshold) {
+          const excess = (dist - b.restLen) * plasticRate;
+          b.restLen += excess;
+          // Ограничиваем минимальное сжатие, чтобы узлы не выворачивались наизнанку
+          const minLen = b.origLen * 0.22;
+          const maxLen = b.origLen * 1.45;
+          if (b.restLen < minLen) b.restLen = minLen;
+          if (b.restLen > maxLen) b.restLen = maxLen;
+
+          if (b.isGlass && Math.abs(b.restLen - b.origLen) / b.origLen > 0.16) {
+            b.broken = true;
+            spawnSparks((n1.x + n2.x) * 0.5, (n1.y + n2.y) * 0.5, 10, 200);
+          }
+        }
+
+        const corr = diff * 0.5 * beamStiffness;
+        const cxOff = dx * corr;
+        const cyOff = dy * corr;
+
+        n1.x += cxOff;
+        n1.y += cyOff;
+        n2.x -= cxOff;
+        n2.y -= cyOff;
+      }
+    }
+
+    // 5. Коллизии узлов кузова с землей, трамплинами, стенами и прессами
+    for (const n of nodes) {
+      const surfY = getSurfaceHeight(n.x);
+      if (n.y + n.radius > surfY) {
+        const vx = n.x - n.oldX;
+        const vy = n.y - n.oldY;
+        const impact = Math.hypot(vx, vy);
+        n.y = surfY - n.radius;
+        n.oldY = n.y + vy * 0.12;
+        n.oldX = n.x - vx * 0.84;
+
+        if (impact > 2.5) {
+          spawnSparks(n.x, n.y + n.radius, 3, impact * 45);
+        }
+      }
+
+      for (const box of obstacles) {
+        collidePointBox(n, n.radius, box, 0.1, 0.82);
+      }
+      for (const c of crushers) {
+        collidePointBox(n, n.radius, c, 0.05, 0.75);
+      }
+    }
+  }
+
+  // Расчет телеметрии
+  let newCx = 0, newCy = 0, avgVx = 0, avgVy = 0;
+  for (const n of nodes) {
+    newCx += n.x;
+    newCy += n.y;
+    avgVx += (n.x - n.oldX) / dt;
+    avgVy += (n.y - n.oldY) / dt;
+  }
+  newCx /= nodes.length;
+  newCy /= nodes.length;
+  avgVx /= nodes.length;
+  avgVy /= nodes.length;
+
+  const speedPx = Math.hypot(avgVx, avgVy);
+  const kmh = Math.round(speedPx * 0.16);
+  document.getElementById('speedVal').textContent = `${kmh} КМ/Ч`;
+
+  const ax = (avgVx - prevVelX) / dt;
+  const ay = (avgVy - prevVelY) / dt;
+  const instG = Math.hypot(ax, ay - GRAVITY) / GRAVITY;
+  currentG = currentG * 0.82 + instG * 0.18;
+  document.getElementById('gVal').textContent = `${Math.max(0.1, currentG).toFixed(1)} G`;
+
+  prevVelX = avgVx;
+  prevVelY = avgVy;
+
+  // Процент смятия кузова
+  let totalDeform = 0;
+  for (const b of beams) {
+    totalDeform += Math.abs(b.restLen - b.origLen) / b.origLen;
+  }
+  const dmgPct = Math.min(100, Math.round((totalDeform / beams.length) * 260));
+  document.getElementById('dmgVal').textContent = `${dmgPct}%`;
+
+  // Дым из капота при сильном повреждении
+  if (dmgPct > 35 && Math.random() < (dmgPct / 150)) {
+    spawnSmoke(nodes[5].x, nodes[5].y - 5);
+  }
+
+  // Обновление частиц
+  for (let i = sparks.length - 1; i >= 0; i--) {
+    const p = sparks[i];
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.vy += GRAVITY * 0.6 * dt;
+    p.life -= dt;
+    if (p.life <= 0) sparks.splice(i, 1);
+  }
+
+  for (let i = smoke.length - 1; i >= 0; i--) {
+    const p = smoke[i];
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.r += 14 * dt;
+    p.life -= dt;
+    if (p.life <= 0) smoke.splice(i, 1);
+  }
+
+  // Плавное слежение камеры
+  const targetCamX = newCx + avgVx * 0.22 - W * 0.35;
+  const targetCamY = newCy - H * 0.56;
+  camera.x += (targetCamX - camera.x) * 0.12;
+  camera.y += (targetCamY - camera.y) * 0.12;
+  camera.shake *= 0.86;
+}
+
+// Рендер в стиле 80-х Retrowave
+function draw() {
+  // Небо
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
+  skyGrad.addColorStop(0, '#070212');
+  skyGrad.addColorStop(0.55, '#1b0738');
+  skyGrad.addColorStop(1, '#3b0954');
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Звезды
+  for (const st of stars) {
+    const sx = ((st.x - camera.x * 0.05) % W + W) % W;
+    const sy = st.y % (H * 0.65);
+    const alpha = 0.4 + 0.5 * Math.sin(simTime * 2 + st.blink);
+    ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+    ctx.fillRect(sx, sy, st.r, st.r);
+  }
+
+  // Ретро-солнце на горизонте
+  const sunX = W * 0.72 - (camera.x * 0.03) % 200;
+  const sunY = H * 0.42;
+  const sunR = Math.min(W, H) * 0.17;
+  const sunGrad = ctx.createLinearGradient(0, sunY - sunR, 0, sunY + sunR);
+  sunGrad.addColorStop(0, '#ffe600');
+  sunGrad.addColorStop(0.5, '#ff5e00');
+  sunGrad.addColorStop(1, '#ff007f');
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(sunX, sunY, sunR, 0, Math.PI * 2);
+  ctx.fillStyle = sunGrad;
+  ctx.shadowColor = '#ff2a85';
+  ctx.shadowBlur = 35;
+  ctx.fill();
+  ctx.clip();
+
+  // Горизонтальные полосы на солнце
+  ctx.fillStyle = '#1b0738';
+  for (let y = sunY + sunR * 0.1; y < sunY + sunR; y += 11) {
+    const hLine = (y - sunY) * 0.065;
+    ctx.fillRect(sunX - sunR, y, sunR * 2, hLine);
+  }
+  ctx.restore();
+
+  // Силуэты дальних гор
+  ctx.fillStyle = '#110426';
+  ctx.beginPath();
+  ctx.moveTo(0, H);
+  for (let x = 0; x <= W + 80; x += 80) {
+    const worldMtnX = x + camera.x * 0.15;
+    const h = Math.abs(Math.sin(worldMtnX * 0.004) * 95 + Math.cos(worldMtnX * 0.011) * 45);
+    ctx.lineTo(x, H * 0.65 - h);
+  }
+  ctx.lineTo(W, H);
+  ctx.closePath();
+  ctx.fill();
+
+  // Мировые координаты с учетом тряски камеры
+  const shakeX = (Math.random() - 0.5) * camera.shake;
+  const shakeY = (Math.random() - 0.5) * camera.shake;
+
+  ctx.save();
+  ctx.translate(-camera.x + shakeX, -camera.y + shakeY);
+
+  // Земля и неоновая сетка
+  const startGridX = Math.floor(camera.x / 100) * 100 - 200;
+  const endGridX = camera.x + W + 300;
+
+  ctx.fillStyle = '#0c041c';
+  ctx.fillRect(startGridX, GROUND_Y, endGridX - startGridX, 600);
+
+  // Линия горизонта / асфальта
+  ctx.strokeStyle = '#00f3ff';
+  ctx.lineWidth = 3;
+  ctx.shadowColor = '#00f3ff';
+  ctx.shadowBlur = 12;
+  ctx.beginPath();
+  ctx.moveTo(startGridX, GROUND_Y);
+  ctx.lineTo(endGridX, GROUND_Y);
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  // Перспективная сетка под дорогой
+  ctx.strokeStyle = 'rgba(255, 42, 133, 0.35)';
+  ctx.lineWidth = 1.5;
+  for (let gx = startGridX; gx <= endGridX; gx += 100) {
+    ctx.beginPath();
+    ctx.moveTo(gx, GROUND_Y);
+    ctx.lineTo(gx - (gx - (camera.x + W * 0.5)) * 0.35, GROUND_Y + 260);
+    ctx.stroke();
+  }
+  for (let gy = 25; gy <= 250; gy += 35) {
+    ctx.beginPath();
+    ctx.moveTo(startGridX, GROUND_Y + gy);
+    ctx.lineTo(endGridX, GROUND_Y + gy);
+    ctx.stroke();
+  }
+
+  // Трамплины
+  for (const r of ramps) {
+    ctx.fillStyle = 'rgba(0, 243, 255, 0.18)';
+    ctx.strokeStyle = '#00f3ff';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(r.x1, r.y1);
+    ctx.lineTo(r.x2, r.y2);
+    ctx.lineTo(r.x2, GROUND_Y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Препятствия
+  for (const b of obstacles) {
+    ctx.fillStyle = 'rgba(20, 8, 44, 0.9)';
+    ctx.strokeStyle = b.color;
+    ctx.lineWidth = 3;
+    ctx.shadowColor = b.color;
+    ctx.shadowBlur = 12;
+    ctx.fillRect(b.x, b.y, b.w, b.h);
+    ctx.strokeRect(b.x, b.y, b.w, b.h);
+    ctx.shadowBlur = 0;
+
+    // Предупреждающая штриховка
+    ctx.fillStyle = b.color;
+    ctx.font = 'bold 11px Courier New';
+    ctx.fillText(b.label, b.x + 8, b.y + 20);
+  }
+
+  // Гидравлические прессы
+  for (const c of crushers) {
+    // Шток пресса
+    ctx.fillStyle = '#332059';
+    ctx.fillRect(c.x + c.w * 0.35, -600, c.w * 0.3, c.y + 600);
+
+    // Плита пресса
+    ctx.fillStyle = '#1d0936';
+    ctx.strokeStyle = '#ffe600';
+    ctx.lineWidth = 3;
+    ctx.shadowColor = '#ffe600';
+    ctx.shadowBlur = 14;
+    ctx.fillRect(c.x, c.y, c.w, c.h);
+    ctx.strokeRect(c.x, c.y, c.w, c.h);
+    ctx.shadowBlur = 0;
+
+    ctx.fillStyle = '#ffe600';
+    ctx.font = 'bold 12px Courier New';
+    ctx.fillText('ПРЕСС 500T', c.x + 18, c.y + c.h - 14);
+  }
+
+  // Дым
+  for (const p of smoke) {
+    const a = Math.max(0, p.life / p.maxLife) * 0.55;
+    ctx.fillStyle = `rgba(180, 170, 210, ${a})`;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Отрисовка автомобиля
+  drawCar();
+
+  // Искры
+  for (const p of sparks) {
+    ctx.fillStyle = p.color;
+    ctx.shadowColor = p.color;
+    ctx.shadowBlur = 8;
+    ctx.fillRect(p.x - 2, p.y - 2, 4, 4);
+  }
+  ctx.shadowBlur = 0;
+
+  ctx.restore();
+}
+
+function drawCar() {
+  // Заливка кузова по внешнему контуру (узлы 0..9)
+  ctx.beginPath();
+  ctx.moveTo(nodes[0].x, nodes[0].y);
+  for (let i = 1; i <= 9; i++) {
+    ctx.lineTo(nodes[i].x, nodes[i].y);
+  }
+  ctx.closePath();
+
+  const bodyGrad = ctx.createLinearGradient(nodes[8].x, nodes[8].y, nodes[2].x, nodes[2].y);
+  bodyGrad.addColorStop(0, 'rgba(255, 42, 133, 0.55)');
+  bodyGrad.addColorStop(1, 'rgba(42, 12, 84, 0.85)');
+  ctx.fillStyle = bodyGrad;
+  ctx.fill();
+
+  // Окна (салон)
+  ctx.beginPath();
+  ctx.moveTo(nodes[6].x, nodes[6].y);
+  ctx.lineTo(nodes[7].x, nodes[7].y);
+  ctx.lineTo(nodes[8].x, nodes[8].y);
+  ctx.lineTo(nodes[9].x, nodes[9].y);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(0, 243, 255, 0.22)';
+  ctx.fill();
+
+  // Силовые балки и контур
+  for (const b of beams) {
+    if (b.broken) continue;
+    const n1 = nodes[b.i];
+    const n2 = nodes[b.j];
+    const deformRatio = Math.abs(b.restLen - b.origLen) / b.origLen;
+
+    ctx.beginPath();
+    ctx.moveTo(n1.x, n1.y);
+    ctx.lineTo(n2.x, n2.y);
+
+    if (b.isGlass) {
+      ctx.strokeStyle = '#00f3ff';
+      ctx.lineWidth = 2;
+    } else if (deformRatio > 0.15) {
+      // Сильно смятые балки подсвечиваются желто-красным
+      ctx.strokeStyle = '#ffe600';
+      ctx.lineWidth = 2.5;
+    } else {
+      ctx.strokeStyle = '#ff2a85';
+      ctx.lineWidth = 2.5;
+    }
+    ctx.stroke();
+  }
+
+  // Фара спереди (узел 4-5) и стоп-сигнал сзади (узел 0-9)
+  ctx.fillStyle = '#ffe600';
+  ctx.shadowColor = '#ffe600';
+  ctx.shadowBlur = 12;
+  ctx.beginPath();
+  ctx.arc((nodes[4].x + nodes[5].x) * 0.5, (nodes[4].y + nodes[5].y) * 0.5, 4, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#ff003c';
+  ctx.shadowColor = '#ff003c';
+  ctx.beginPath();
+  ctx.arc((nodes[0].x + nodes[9].x) * 0.5, (nodes[0].y + nodes[9].y) * 0.5, 4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  // Узлы сетки
+  for (const n of nodes) {
+    ctx.fillStyle = '#00f3ff';
+    ctx.fillRect(n.x - 2.5, n.y - 2.5, 5, 5);
+  }
+
+  // Колеса
+  for (const w of wheels) {
+    ctx.save();
+    ctx.translate(w.x, w.y);
+    ctx.rotate(w.angle);
+
+    // Шина
+    ctx.beginPath();
+    ctx.arc(0, 0, w.radius, 0, Math.PI * 2);
+    ctx.fillStyle = '#0d061c';
+    ctx.fill();
+    ctx.lineWidth = 3.5;
+    ctx.strokeStyle = '#00f3ff';
+    ctx.stroke();
+
+    // Диск в стиле 80-х
+    ctx.beginPath();
+    ctx.arc(0, 0, w.radius * 0.55, 0, Math.PI * 2);
+    ctx.strokeStyle = '#ff2a85';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Спицы
+    for (let k = 0; k < 4; k++) {
+      const a = (k * Math.PI) / 2;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * -w.radius * 0.55, Math.sin(a) * -w.radius * 0.55);
+      ctx.lineTo(Math.cos(a) * w.radius * 0.55, Math.sin(a) * w.radius * 0.55);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+}
+
+// Игровой цикл
+let lastTime = performance.now();
+function loop(now) {
+  const dt = Math.min(0.033, (now - lastTime) / 1000);
+  lastTime = now;
+
+  stepPhysics(dt);
+  draw();
+
+  requestAnimationFrame(loop);
+}
+
+setMap(0);
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
